@@ -4,6 +4,7 @@ import AuthProvider from "./context/AuthProvider";
 import ToastProvider from "./context/ToastProvider";
 import TaskEventsProvider from "./context/TaskEventsProvider";
 import ErrorBoundary from "./components/ui/ErrorBoundary";
+import ServerWakeBanner from "./components/ui/ServerWakeBanner";
 import ProtectedRoute from "./components/ui/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
 import { ForgotPassword, Login, Register, ResetPassword } from "./pages/Auth";
@@ -21,6 +22,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 export default function App() {
   return (
     <ErrorBoundary>
+      <ServerWakeBanner />
       <BrowserRouter>
         <ToastProvider>
           <AuthProvider>

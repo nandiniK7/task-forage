@@ -35,17 +35,61 @@ const api = axios.create({
   timeout: 60_000,
 });
 
+// --- Cold-start detection ---------------------------------------------------
+// The API sleeps on Render's free tier, so the first request can take up to a minute.
+// While any request is slower than SLOW_REQUEST_MS we tell the UI, which shows a
+// "waking up the server" banner instead of leaving the user staring at a stuck button.
+export const SERVER_WAKING_EVENT = "taskforage:server-waking";
+const SLOW_REQUEST_MS = 3000;
+let slowRequests = 0;
+
+const setWaking = (delta) => {
+  const wasWaking = slowRequests > 0;
+  slowRequests = Math.max(0, slowRequests + delta);
+  const isWaking = slowRequests > 0;
+  if (wasWaking !== isWaking) {
+    window.dispatchEvent(new CustomEvent(SERVER_WAKING_EVENT, { detail: { waking: isWaking } }));
+  }
+};
+
+const startSlowTimer = (config) => {
+  config.__slowTimer = setTimeout(() => {
+    config.__isSlow = true;
+    setWaking(1);
+  }, SLOW_REQUEST_MS);
+};
+
+const stopSlowTimer = (config) => {
+  if (!config) return;
+  clearTimeout(config.__slowTimer);
+  if (config.__isSlow) {
+    config.__isSlow = false;
+    setWaking(-1);
+  }
+};
+
 api.interceptors.request.use((config) => {
   const token = tokenStore.get();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  startSlowTimer(config);
   return config;
 });
+
+/**
+ * Fire-and-forget request that wakes the API as soon as the app opens, so the server
+ * is usually ready by the time someone has typed their email and password.
+ */
+export const warmUpServer = () => api.get("/health").catch(() => {});
 
 const isCredentialRequest = (url = "") => /\/auth\/(login|register)$/.test(url);
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    stopSlowTimer(response.config);
+    return response;
+  },
   (error) => {
+    stopSlowTimer(error.config);
     const hadToken = Boolean(error.config?.headers?.Authorization);
     // A 401 on a request that carried a token means the session is no longer valid.
     // (A 401 from the login form just means "wrong password" and must not log anyone out.)

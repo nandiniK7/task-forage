@@ -9,6 +9,8 @@ TaskForage is a full-stack task management app for creating, assigning, sharing,
 
 (Registration is also open — any evaluator can create a new account instead.)
 
+> **Heads-up:** the API runs on Render's free tier, which sleeps after about 15 minutes of inactivity. The first load can take up to a minute while it wakes up. The app pings the server as soon as it opens and shows a "Waking up the server…" banner until it responds, so you're never left wondering whether it's stuck.
+
 ## Features
 
 - **Authentication** – register, login, logout, JWT-protected API and routes, expired-session handling
