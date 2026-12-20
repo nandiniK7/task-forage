@@ -27,7 +27,8 @@ jobs:
       - run: npm run lint
       - run: npm run build
         env:
-          VITE_API_URL: http://localhost:5000/api
+          # Build-only placeholder; this bundle is never deployed.
+          VITE_API_URL: https://example.invalid/api
 
   backend:
     name: API integration tests (disposable MongoDB)
