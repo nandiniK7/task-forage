@@ -397,7 +397,15 @@ if (!MONGO) {
       assert.equal(s.byPriority.find((p) => p.priority === "High").total, 1);
       assert.equal(s.byCategory.find((c) => c.category === "Projects").Completed, 1);
       assert.ok(s.upcoming.length >= 1);
-      const empty = await call("GET", "/api/tasks/stats", { token: carol.token });
+      // Carol was assigned the completed report in the previous test.
+      const assigned = await call("GET", "/api/tasks/stats", { token: carol.token });
+      assert.equal(assigned.status, 200);
+      assert.equal(assigned.json.stats.total, 1);
+      assert.equal(assigned.json.stats.byStatus.Completed, 1);
+      // A genuinely unassigned user should see an empty dashboard.
+      const newUser = await register("EmptyStats");
+      const empty = await call("GET", "/api/tasks/stats", { token: newUser.token });
+      assert.equal(empty.status, 200);
       assert.equal(empty.json.stats.total, 0);
     });
 
